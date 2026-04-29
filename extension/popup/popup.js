@@ -15,6 +15,8 @@ const embed = $("embed");
 const generateBtn = $("generateBtn");
 const generated = $("generated");
 const copyBtn = $("copyBtn");
+const saveVaultBtn = $("saveVaultBtn");
+const openVaultBtn = $("openVaultBtn");
 
 const lengthRow = $("lengthRow");
 const wordsRow = $("wordsRow");
@@ -103,6 +105,7 @@ generateBtn.addEventListener("click", async () => {
   }
 
   generated.value = generatedValue;
+  if (saveVaultBtn && generatedValue) saveVaultBtn.style.display = "";
 
   // show strength and leak check for the generated password, or error message
   if (generatedInfo) {
@@ -171,3 +174,37 @@ async function renderResults(model) {
     ${suggestions?.length ? `<div class="result-section"><b>Improve:</b><ul>${suggestions.map(s => `<li>${s}</li>`).join("")}</ul></div>` : ""}
   `;
 }
+
+
+// ── Vault buttons ─────────────────────────────────────────────────────────────
+
+saveVaultBtn?.addEventListener("click", async () => {
+  const password = generated.value;
+  if (!password) return;
+
+  const statusRes = await chrome.runtime.sendMessage({ type: "VAULT_IS_UNLOCKED" });
+  if (!statusRes.unlocked) {
+    chrome.tabs.create({ url: chrome.runtime.getURL("vault/vault.html") });
+    return;
+  }
+
+  const site     = prompt("Site (e.g. github.com):");
+  const username = prompt("Username or email:");
+  if (!site || !username) return;
+
+  const res = await chrome.runtime.sendMessage({
+    type: "VAULT_ADD",
+    payload: { credential: { site, username, password } },
+  });
+
+  if (res.success) {
+    saveVaultBtn.textContent = "✅ Saved!";
+    setTimeout(() => (saveVaultBtn.textContent = "💾 Save to Vault"), 1500);
+  } else {
+    alert("Could not save: " + res.error);
+  }
+});
+
+openVaultBtn?.addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("vault/vault.html") });
+});
