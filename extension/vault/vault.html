@@ -7,34 +7,34 @@
 </head>
 <body>
   <!-- ── Lock Screen ─────────────────────────────────────────────── -->
-<div id="lockScreen" class="screen">
-  <h1>Vault</h1>
-  <p id="lockSubtitle">Enter your master password to unlock.</p>
-  <input type="password" id="masterInput" placeholder="Master password" autocomplete="current-password" />
-  <button id="unlockBtn">Unlock</button>
-  <p id="lockError" class="error hidden"></p>
-  <p style="margin-top: 8px; font-size: 0.85rem;">
-    First time? <a href="#" id="goToSetupLink">Create a vault</a>
-  </p>
-</div>
+  <div id="lockScreen" class="screen">
+    <h1>🔒 Vault</h1>
+    <p id="lockSubtitle">Enter your master password to unlock.</p>
+    <input type="password" id="masterInput" placeholder="Master password" autocomplete="current-password" />
+    <button id="unlockBtn">Unlock</button>
+    <p id="lockError" class="error hidden"></p>
+    <p style="margin-top: 8px; font-size: 0.85rem;">
+      First time? <a href="#" id="goToSetupLink">Create a vault</a>
+    </p>
+  </div>
 
   <!-- ── Setup Screen (first time) ──────────────────────────────── -->
-<div id="setupScreen" class="screen hidden">
-  <h1>🔐 Create Vault</h1>
-  <p>Choose a master password. <strong>This cannot be recovered if lost.</strong></p>
-  <input type="password" id="setupInput" placeholder="Master password (min 8 chars)" />
-  <input type="password" id="setupConfirm" placeholder="Confirm master password" />
-  <button id="setupBtn">Create Vault</button>
-  <p id="setupError" class="error hidden"></p>
-  <p style="margin-top: 8px; font-size: 0.85rem;">
-    Already have a vault? <a href="#" id="goToLockLink">Sign in</a>
-  </p>
-</div>
+  <div id="setupScreen" class="screen hidden">
+    <h1>🔐 Create Vault</h1>
+    <p>Choose a master password. <strong>This cannot be recovered if lost.</strong></p>
+    <input type="password" id="setupInput" placeholder="Master password (min 8 chars)" />
+    <input type="password" id="setupConfirm" placeholder="Confirm master password" />
+    <button id="setupBtn">Create Vault</button>
+    <p id="setupError" class="error hidden"></p>
+    <p style="margin-top: 8px; font-size: 0.85rem;">
+      Already have a vault? <a href="#" id="goToLockLink">Sign in</a>
+    </p>
+  </div>
 
   <!-- ── Vault Screen ────────────────────────────────────────────── -->
   <div id="vaultScreen" class="screen hidden">
     <div class="vault-header">
-      <h1>My Vault</h1>
+      <h1>🔑 My Vault</h1>
       <div class="vault-actions">
         <input type="text" id="searchInput" placeholder="Search sites..." />
         <button id="addBtn">+ Add</button>
@@ -63,6 +63,8 @@
     <p id="emptyMsg" class="muted hidden">No saved passwords yet.</p>
   </div>
 
+  <script src="../src/sql-wasm.js"></script>
+  <script src="vaultStorage.js" type="module"></script>
   <script src="vault.js" type="module"></script>
 </body>
 </html>
