@@ -1,17 +1,56 @@
 // src/vault.js
-// Handles: master password derivation, AES-GCM encrypt/decrypt, chrome.storage CRUD
+// Crypto layer (AES-GCM + PBKDF2) + SQL-backed storage via sql.js
 
-const SALT_KEY = "vault_salt";
+const initSqlJs = (await import(chrome.runtime.getURL("src/sql-wasm.js"))).default;
+
+
+const SALT_KEY   = "vault_salt";
 const VERIFY_KEY = "vault_verify";
-const VAULT_KEY = "vault_entries";
-const VERIFY_PLAINTEXT = "vault_unlocked"; // known plaintext to verify master password
+const DB_KEY     = "vault_db";
+const VERIFY_PLAINTEXT = "vault_unlocked";
+
+let _db = null; // in-memory sql.js Database instance
+
+// ── SQL Setup ─────────────────────────────────────────────────────────────────
+
+async function getDb() {
+  if (_db) return _db;
+
+  const SQL = await initSqlJs({
+    locateFile: (file) => chrome.runtime.getURL(`src/${file}`),
+  });
+
+  // Try to load existing DB from storage
+  const result = await chrome.storage.local.get(DB_KEY);
+  if (result[DB_KEY]) {
+    const buf = Uint8Array.from(atob(result[DB_KEY]), (c) => c.charCodeAt(0));
+    _db = new SQL.Database(buf);
+  } else {
+    _db = new SQL.Database();
+  }
+
+  // Create table if it doesn't exist
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY,
+      site TEXT NOT NULL,
+      username TEXT NOT NULL,
+      encrypted_password TEXT NOT NULL
+    )
+  `);
+
+  return _db;
+}
+
+async function persistDb() {
+  const db = await getDb();
+  const data = db.export();
+  const b64 = btoa(String.fromCharCode(...data));
+  await chrome.storage.local.set({ [DB_KEY]: b64 });
+}
 
 // ── Key Derivation ────────────────────────────────────────────────────────────
 
-/**
- * Derive an AES-GCM CryptoKey from a master password + salt using PBKDF2.
- * The key never gets stored — only kept in memory via background.js.
- */
 export async function deriveKey(masterPassword, salt) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
@@ -22,12 +61,7 @@ export async function deriveKey(masterPassword, salt) {
     ["deriveKey"]
   );
   return crypto.subtle.deriveKey(
-    {
-      name: "PBKDF2",
-      salt: salt,
-      iterations: 310000, // OWASP recommended minimum for PBKDF2-HMAC-SHA256
-      hash: "SHA-256",
-    },
+    { name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     false,
@@ -41,13 +75,9 @@ export function generateSalt() {
 
 // ── Encrypt / Decrypt ─────────────────────────────────────────────────────────
 
-/**
- * Encrypt plaintext with AES-GCM.
- * Returns base64 string: iv (12 bytes) + ciphertext concatenated.
- */
 export async function encrypt(plaintext, cryptoKey) {
   const enc = new TextEncoder();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iv  = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     cryptoKey,
@@ -59,15 +89,11 @@ export async function encrypt(plaintext, cryptoKey) {
   return btoa(String.fromCharCode(...combined));
 }
 
-/**
- * Decrypt a base64 string produced by encrypt().
- * Throws if the key is wrong (AES-GCM authentication fails).
- */
 export async function decrypt(base64, cryptoKey) {
   const combined = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const iv = combined.slice(0, 12);
+  const iv         = combined.slice(0, 12);
   const ciphertext = combined.slice(12);
-  const plaintext = await crypto.subtle.decrypt(
+  const plaintext  = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     cryptoKey,
     ciphertext
@@ -77,35 +103,28 @@ export async function decrypt(base64, cryptoKey) {
 
 // ── Master Password Setup & Verification ─────────────────────────────────────
 
-/**
- * First-time setup: generate salt, derive key, store salt + encrypted
- * verification token. Returns the CryptoKey — keep it in memory only.
- */
 export async function setupMasterPassword(masterPassword) {
-  const salt = generateSalt();
-  const key = await deriveKey(masterPassword, salt);
+  const salt    = generateSalt();
+  const key     = await deriveKey(masterPassword, salt);
   const saltB64 = btoa(String.fromCharCode(...salt));
   const verifyToken = await encrypt(VERIFY_PLAINTEXT, key);
   await chrome.storage.local.set({ [SALT_KEY]: saltB64, [VERIFY_KEY]: verifyToken });
+  await getDb(); // initialise DB
   return key;
 }
 
-/**
- * Attempt to verify a master password.
- * Returns the CryptoKey if correct, null if wrong.
- */
 export async function verifyMasterPassword(masterPassword) {
   const result = await chrome.storage.local.get([SALT_KEY, VERIFY_KEY]);
   if (!result[SALT_KEY] || !result[VERIFY_KEY]) return null;
 
   const salt = Uint8Array.from(atob(result[SALT_KEY]), (c) => c.charCodeAt(0));
-  const key = await deriveKey(masterPassword, salt);
+  const key  = await deriveKey(masterPassword, salt);
 
   try {
     const decrypted = await decrypt(result[VERIFY_KEY], key);
     return decrypted === VERIFY_PLAINTEXT ? key : null;
   } catch {
-    return null; // wrong password → AES-GCM auth tag mismatch
+    return null;
   }
 }
 
@@ -116,69 +135,63 @@ export async function isMasterPasswordSet() {
 
 // ── Vault CRUD ────────────────────────────────────────────────────────────────
 
-/**
- * Load and decrypt all vault entries.
- * Returns array of { id, site, username, password }.
- */
 export async function loadVault(cryptoKey) {
-  const result = await chrome.storage.local.get(VAULT_KEY);
-  const encryptedEntries = result[VAULT_KEY] || [];
+  const db   = await getDb();
+  const rows = db.exec("SELECT id, site, username, encrypted_password FROM entries");
+  if (!rows.length) return [];
+
   return Promise.all(
-    encryptedEntries.map(async (entry) => ({
-      id: entry.id,
-      site: entry.site,
-      username: entry.username,
-      password: await decrypt(entry.encryptedPassword, cryptoKey),
+    rows[0].values.map(async ([id, site, username, encrypted_password]) => ({
+      id,
+      site,
+      username,
+      password: await decrypt(encrypted_password, cryptoKey),
     }))
   );
 }
 
-/**
- * Add a new credential. Returns the new entry's id.
- */
 export async function addVaultEntry(credential, cryptoKey) {
-  const result = await chrome.storage.local.get(VAULT_KEY);
-  const entries = result[VAULT_KEY] || [];
+  const db = await getDb();
+  const id = crypto.randomUUID();
   const encryptedPassword = await encrypt(credential.password, cryptoKey);
-  const newEntry = {
-    id: crypto.randomUUID(),
-    site: credential.site,
-    username: credential.username,
-    encryptedPassword,
-  };
-  entries.push(newEntry);
-  await chrome.storage.local.set({ [VAULT_KEY]: entries });
-  return newEntry.id;
+
+  db.run(
+    "INSERT INTO entries (id, site, username, encrypted_password) VALUES (?, ?, ?, ?)",
+    [id, credential.site, credential.username, encryptedPassword]
+  );
+
+  await persistDb();
+  return id;
 }
 
-/**
- * Update an existing entry by id. Pass { site, username, password } as updates.
- */
 export async function updateVaultEntry(id, updates, cryptoKey) {
-  const result = await chrome.storage.local.get(VAULT_KEY);
-  const entries = result[VAULT_KEY] || [];
-  const idx = entries.findIndex((e) => e.id === id);
-  if (idx === -1) throw new Error("Entry not found");
+  const db = await getDb();
+
   if (updates.password) {
-    updates.encryptedPassword = await encrypt(updates.password, cryptoKey);
+    updates.encrypted_password = await encrypt(updates.password, cryptoKey);
     delete updates.password;
   }
-  entries[idx] = { ...entries[idx], ...updates };
-  await chrome.storage.local.set({ [VAULT_KEY]: entries });
+
+  const fields = [];
+  const values = [];
+
+  if (updates.site)               { fields.push("site = ?");               values.push(updates.site); }
+  if (updates.username)           { fields.push("username = ?");           values.push(updates.username); }
+  if (updates.encrypted_password) { fields.push("encrypted_password = ?"); values.push(updates.encrypted_password); }
+
+  if (!fields.length) return;
+
+  values.push(id);
+  db.run(`UPDATE entries SET ${fields.join(", ")} WHERE id = ?`, values);
+  await persistDb();
 }
 
-/**
- * Delete a vault entry by id.
- */
 export async function deleteVaultEntry(id) {
-  const result = await chrome.storage.local.get(VAULT_KEY);
-  const entries = (result[VAULT_KEY] || []).filter((e) => e.id !== id);
-  await chrome.storage.local.set({ [VAULT_KEY]: entries });
+  const db = await getDb();
+  db.run("DELETE FROM entries WHERE id = ?", [id]);
+  await persistDb();
 }
 
-/**
- * Find entries matching a hostname — used by autofill.
- */
 export async function findEntriesForSite(hostname, cryptoKey) {
   const all = await loadVault(cryptoKey);
   return all.filter((e) => {

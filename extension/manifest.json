@@ -22,7 +22,7 @@
     "js": ["content_scripts/autofill.js"]
   }],
   "web_accessible_resources": [{
-    "resources": ["vault/vault.html"],
-    "matches": ["<all_urls>"]
-  }]
+  "resources": ["vault/vault.html", "src/sql-wasm.wasm"],
+  "matches": ["<all_urls>"]
+}]
 }
