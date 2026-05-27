@@ -1,0 +1,26 @@
+{
+  "name": "password_manager",
+  "version": "1.0.0",
+  "description": "<!-- ![Alt text](extension/icons/icon-background.png) -->\r <img src=\"extension/icons/icon-background.png\" width=\"65%\" alt=\"Password Generator Icon Full\" />",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sspurlo2/password_manager.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/sspurlo2/password_manager/issues"
+  },
+  "homepage": "https://github.com/sspurlo2/password_manager#readme",
+  "dependencies": {
+    "sql.js": "^1.14.1"
+  }
+}

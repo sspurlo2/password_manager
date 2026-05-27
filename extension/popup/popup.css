@@ -1,0 +1,226 @@
+/* default dark purple theme is defined in :root */
+:root {
+  font-family: "SN Pro", system-ui, sans-serif;
+  font-optical-sizing: auto;
+
+  --text-color: #eae6f0;
+  --background-color: #1a0a2e;
+  --card-background: #251440;
+  --card-border: #3d2460;
+  --input-background: #1e1029;
+  --input-border: #3d2a5c;
+}
+
+/* light purple theme applied if the user toggles it */
+.light-theme {
+    --text-color: #2d1f4e;
+    --background-color: #e8dff5;
+    --card-background: #f3edfa;
+    --card-border: #d4c4e8;
+    --input-background: #efe6f7;
+    --input-border: #c9b5e0;
+}
+
+body {
+  margin: 0;
+  width: 360px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font-weight: 400;
+}
+
+.container {
+  padding: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: top;
+  justify-content: space-between;
+  padding: 6px;
+}
+
+.header h1 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.card {
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+input, select, textarea, button {
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-background);
+  color: var(--text-color);
+  padding: 8px;
+}
+
+
+button, .button {
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-background);
+  color: var(--text-color);
+  padding: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  font: inherit;
+}
+
+button:hover, .button:hover {
+  background: var(--input-border);
+  color: var(--text-color);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.results {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px dashed var(--input-border);
+  min-height: 44px;
+  background: var(--input-background);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  opacity: 0.85;
+  font-size: 12px;
+}
+
+.leak-count {
+  color: rgb(204, 6, 6);
+  font-weight: 600;
+}
+
+.result-section {
+  margin-top: 6px;
+}
+
+.very-strong { color: rgb(73, 179, 73); font-weight: 600; }
+.strong { color: rgb(146, 232, 146); font-weight: 600; }
+.okay { color: rgb(214, 193, 0); font-weight: 600; }
+.weak { color: rgb(232, 129, 39); font-weight: 600; }
+.very-weak { color: rgb(240, 65, 17); font-weight: 600; }
+.unacceptable { color: rgb(162, 0, 0); font-weight: 600; }
+
+/* for random mode */
+.random-mode #symbolRow {
+  align-self: flex-end;
+}
+
+.bs-scope {
+  all: initial;
+  font-family: inherit;
+}
+
+.bs-scope .btn {
+  all: unset;
+}
+
+/* From Uiverse.io by andrew-demchenk0 */ 
+.switch {
+  font-size: 12px;
+  position: relative;
+  display: inline-block;
+  width: 45px;
+  height: 24px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #9b6bcc;
+  transition: .4s;
+  border-radius: 21px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 21px;
+  width: 21px;
+  border-radius: 14px;
+  left: 1.5px;
+  bottom: 1.5px;
+  z-index: 2;
+  background-color: #e8e8e8;
+  transition: .4s;
+}
+
+.sun svg {
+  position: absolute;
+  top: 4px;
+  left: 25px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+}
+
+.moon svg {
+  fill: #9b6bcc;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+}
+
+.input:checked + .slider {
+  background-color: #4a2c6a;
+}
+
+.input:focus + .slider {
+  box-shadow: 0 0 1px #4a2c6a;
+}
+
+.input:checked + .slider:before {
+  transform: translateX(21px);
+}
