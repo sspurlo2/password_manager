@@ -1,0 +1,230 @@
+:root {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size: 14px;
+
+  --text-color: #eae6f0;
+  --background-color: #1a0a2e;
+  --card-background: #251440;
+  --card-border: #3d2460;
+  --input-background: #1e1029;
+  --input-border: #3d2a5c;
+}
+
+/* light purple theme applied if the user toggles it */
+.light-theme {
+    --text-color: #2d1f4e;
+    --background-color: #e8dff5;
+    --card-background: #f3edfa;
+    --card-border: #d4c4e8;
+    --input-background: #efe6f7;
+    --input-border: #c9b5e0;
+}
+
+body {
+  margin: 0;
+  width: 100%;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+.header {
+  display: flex;
+  align-items: top;
+  justify-content: space-between;
+  padding: 6px;
+}
+
+.container {
+  padding: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.card {
+  background: var(--card-background);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+input, select, textarea, button {
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-background);
+  color: var(--text-color);
+  padding: 8px;
+}
+
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+button, .button {
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-background);
+  color: var(--text-color);
+  padding: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  font: inherit;
+}
+
+button:hover, .button:hover {
+  background: var(--input-border);
+  color: var(--text-color);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.secondary {
+  opacity: 0.95;
+}
+
+.muted {
+  opacity: 0.9;
+  margin: 6px 0 10px;
+  line-height: 1.3;
+}
+
+.status {
+  margin-top: 10px;
+  opacity: 0.9;
+}
+
+.preview {
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--input-background);
+  word-break: break-word;
+  min-height: 40px;
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.results {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px dashed var(--input-border);
+  min-height: 44px;
+  background: var(--input-background);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  opacity: 0.85;
+  font-size: 12px;
+}
+
+/* From Uiverse.io by andrew-demchenk0 */ 
+.switch {
+  font-size: 12px;
+  position: relative;
+  display: inline-block;
+  width: 45px;
+  height: 24px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #9b6bcc;
+  transition: .4s;
+  border-radius: 21px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 21px;
+  width: 21px;
+  border-radius: 14px;
+  left: 1.5px;
+  bottom: 1.5px;
+  z-index: 2;
+  background-color: #e8e8e8;
+  transition: .4s;
+}
+
+.sun svg {
+  position: absolute;
+  top: 4px;
+  left: 25px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+}
+
+.moon svg {
+  fill: #9b6bcc;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+}
+
+.input:checked + .slider {
+  background-color: #4a2c6a;
+}
+
+.input:focus + .slider {
+  box-shadow: 0 0 1px #4a2c6a;
+}
+
+.input:checked + .slider:before {
+  transform: translateX(21px);
+}
+
+/* (kept for reuse in other pages) */
+.hidden { display: none !important; }

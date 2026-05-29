@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Password Vault</title>
+  <link rel="stylesheet" href="vault.css" />
+</head>
+<body>
+  <!-- Lock Screen -->
+  <div id="lockScreen" class="screen">
+    <h1>Vault</h1>
+    <p id="lockSubtitle">Enter your master password to unlock.</p>
+    <input type="password" id="masterInput" placeholder="Master password" autocomplete="current-password" />
+    <button id="unlockBtn">Unlock</button>
+    <p id="lockError" class="error hidden"></p>
+    <p style="margin-top: 8px; font-size: 0.85rem;">
+      First time? <a href="#" id="goToSetupLink">Create a vault</a>
+    </p>
+  </div>
+
+  <!-- Setup Screen (first time) -->
+  <div id="setupScreen" class="screen hidden">
+    <h1>Create Vault</h1>
+    <p>Choose a master password. <strong>This cannot be recovered if lost.</strong></p>
+    <input type="password" id="setupInput" placeholder="Master password (min 8 chars)" />
+    <input type="password" id="setupConfirm" placeholder="Confirm master password" />
+    <button id="setupBtn">Create Vault</button>
+    <p id="setupError" class="error hidden"></p>
+    <p style="margin-top: 8px; font-size: 0.85rem;">
+      Already have a vault? <a href="#" id="goToLockLink">Sign in</a>
+    </p>
+  </div>
+
+  <!-- WebAuthn Screen -->
+  <div id="webAuthnScreen" class="screen hidden">
+    <h1>Verify Identity</h1>
+    <p>Use your device biometrics or PIN to unlock the vault.</p>
+    <button id="webAuthnBtn">Verify with Windows Hello / Biometrics</button>
+    <p id="webAuthnError" class="error hidden"></p>
+    <p style="margin-top: 8px; font-size: 0.85rem;">
+      <a href="#" id="webAuthnBackLink">Back to password</a>
+    </p>
+  </div>
+
+  <!-- Vault Screen -->
+  <div id="vaultScreen" class="screen hidden">
+    <div class="vault-header">
+      <h1>My Vault</h1>
+      <div class="vault-actions">
+        <input type="text" id="searchInput" placeholder="Search sites..." />
+        <button id="addBtn">+ Add</button>
+        <button id="lockBtn" title="Lock vault">Lock</button>
+      </div>
+    </div>
+
+    <!-- Add / Edit Form -->
+    <div id="entryForm" class="entry-form hidden">
+      <h2 id="formTitle">New Entry</h2>
+      <input type="text" id="formSite" placeholder="Site (e.g. github.com)" />
+      <input type="text" id="formUsername" placeholder="Username or email" />
+      <div class="pw-row">
+        <input type="password" id="formPassword" placeholder="Password" />
+        <button id="toggleFormPw" type="button">Show</button>
+      </div>
+      <div class="form-btns">
+        <button id="saveEntryBtn">Save</button>
+        <button id="cancelEntryBtn" class="secondary">Cancel</button>
+      </div>
+      <p id="formError" class="error hidden"></p>
+    </div>
+
+    <!-- Entries List -->
+    <div id="entriesList"></div>
+    <p id="emptyMsg" class="muted hidden">No saved passwords yet.</p>
+
+    <!-- 2FA Settings (WebAuthn) -->
+    <div class="entry-form" id="twoFASection" style="margin-top: 24px;">
+      <h2>Two-Factor Authentication</h2>
+      <div id="webAuthnDisabledView">
+        <p class="muted">2FA is not enabled.</p>
+        <button id="enableWebAuthnBtn" class="secondary">Enable 2FA (Biometrics / Windows Hello)</button>
+        <p id="webAuthnSetupError" class="error hidden"></p>
+      </div>
+      <div id="webAuthnEnabledView" class="hidden">
+        <p class="muted">2FA is enabled via device biometrics / PIN.</p>
+        <button id="disableWebAuthnBtn" class="danger">Disable 2FA</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../src/sql-wasm.js"></script>
+  <script src="vaultStorage.js" type="module"></script>
+  <script src="vault.js" type="module"></script>
+</body>
+</html>
