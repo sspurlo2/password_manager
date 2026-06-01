@@ -4,16 +4,15 @@
 // The CryptoKey is NEVER written to storage — it lives here in memory only.
 
 import { setupMasterPassword, verifyMasterPassword, isMasterPasswordSet,
-         saveWebAuthnCredential, loadWebAuthnCredential, removeWebAuthnCredential, isWebAuthnEnabled,
+         saveSecurityQuestions, loadSecurityQuestions, removeSecurityQuestions, isSecurityQuestionsEnabled,
 } from "./vault.js";
-import { verifyAssertion } from "./webauthn.js";
 
-const AUTO_LOCK_MS = 10_000; // auto-lock after 10 seconds of inactivity
+const AUTO_LOCK_MS = 5 * 60 * 1_000; // auto-lock after 5 minutes of inactivity
 
-let _sessionKey       = null;  // CryptoKey | null  — fully unlocked
-let _pendingKey       = null;  // CryptoKey | null  — password ok, WebAuthn not yet verified
-let _pendingChallenge = null;  // Uint8Array | null — challenge issued for the current pending unlock
-let _lockTimer        = null;  // setTimeout handle
+let _sessionKey   = null;  // CryptoKey | null
+let _lockTimer    = null;  // setTimeout handle
+let _sqFailCount  = 0;     // wrong-answer counter — resets on success or vault lock
+const SQ_MAX_ATTEMPTS = 5;
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
@@ -26,14 +25,32 @@ function _startLockTimer() {
 }
 
 function _clearLockTimer() {
-  if (_lockTimer) {
-    clearTimeout(_lockTimer);
-    _lockTimer = null;
-  }
+  if (_lockTimer) { clearTimeout(_lockTimer); _lockTimer = null; }
 }
 
-function _bufToB64(bytes) {
-  return btoa(String.fromCharCode(...bytes));
+// Hash an answer with a fresh random salt. Returns { hash, salt } both as base64.
+async function _hashAnswer(answer) {
+  const salt     = crypto.getRandomValues(new Uint8Array(16));
+  const data     = new TextEncoder().encode(answer.toLowerCase().trim());
+  const combined = new Uint8Array(salt.length + data.length);
+  combined.set(salt);
+  combined.set(data, salt.length);
+  const hash = await crypto.subtle.digest("SHA-256", combined);
+  return {
+    hash: btoa(String.fromCharCode(...new Uint8Array(hash))),
+    salt: btoa(String.fromCharCode(...salt)),
+  };
+}
+
+// Verify a plaintext answer against a stored hash + salt (both base64).
+async function _verifyAnswer(answer, storedHash, storedSalt) {
+  const salt     = Uint8Array.from(atob(storedSalt), (c) => c.charCodeAt(0));
+  const data     = new TextEncoder().encode(answer.toLowerCase().trim());
+  const combined = new Uint8Array(salt.length + data.length);
+  combined.set(salt);
+  combined.set(data, salt.length);
+  const hash = await crypto.subtle.digest("SHA-256", combined);
+  return btoa(String.fromCharCode(...new Uint8Array(hash))) === storedHash;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -42,9 +59,6 @@ export async function hasMasterPassword() {
   return isMasterPasswordSet();
 }
 
-/**
- * First-time setup.
- */
 export async function setupVault(masterPassword) {
   try {
     if (masterPassword.length < 8)
@@ -59,25 +73,18 @@ export async function setupVault(masterPassword) {
 
 /**
  * Unlock step 1: verify master password.
- * If WebAuthn is enabled, returns { success: false, requiresWebAuthn: true, challenge, credentialId }
- * and holds the derived key in _pendingKey until completeWebAuthnUnlock() is called.
+ * If security questions are enabled returns { success: false, requiresSQ: true, question, questionIndex }.
+ * No state is stored between this call and the completion call.
  */
 export async function unlockVault(masterPassword) {
   try {
     const key = await verifyMasterPassword(masterPassword);
     if (!key) return { success: false, error: "Incorrect master password." };
 
-    const credential = await loadWebAuthnCredential();
-    if (credential) {
-      const challenge   = crypto.getRandomValues(new Uint8Array(32));
-      _pendingKey       = key;
-      _pendingChallenge = challenge;
-      return {
-        success: false,
-        requiresWebAuthn: true,
-        challenge:    _bufToB64(challenge),
-        credentialId: credential.credentialId,
-      };
+    if (await isSecurityQuestionsEnabled()) {
+      const questions = await loadSecurityQuestions();
+      const idx       = crypto.getRandomValues(new Uint8Array(1))[0] % questions.length;
+      return { success: false, requiresSQ: true, question: questions[idx].question, questionIndex: idx };
     }
 
     _sessionKey = key;
@@ -89,68 +96,71 @@ export async function unlockVault(masterPassword) {
 }
 
 /**
- * Unlock step 2 (only when WebAuthn is enabled): verify the assertion from the browser.
- * All binary fields are base64 strings forwarded from vault.js.
+ * Unlock step 2: re-verify password and check the security question answer in one stateless call.
  */
-export async function completeWebAuthnUnlock({ authenticatorData, clientDataJSON, signature }) {
-  if (!_pendingKey || !_pendingChallenge) return { success: false, error: "No pending unlock." };
+export async function completeSQUnlock({ masterPassword, questionIndex, answer }) {
+  if (_sqFailCount >= SQ_MAX_ATTEMPTS) {
+    return { success: false, error: `Too many incorrect attempts. Restart the extension to try again.` };
+  }
   try {
-    const credential = await loadWebAuthnCredential();
-    if (!credential) return { success: false, error: "WebAuthn not configured." };
+    const key = await verifyMasterPassword(masterPassword);
+    if (!key) return { success: false, error: "Incorrect master password." };
 
-    const valid = await verifyAssertion({
-      publicKey: credential.publicKey,
-      challenge: _pendingChallenge,
-      authenticatorData,
-      clientDataJSON,
-      signature,
-    });
+    const questions = await loadSecurityQuestions();
+    if (!questions?.length) return { success: false, error: "Security questions not configured." };
 
-    if (!valid) return { success: false, error: "WebAuthn verification failed." };
+    const q = questions[questionIndex];
+    if (!q) return { success: false, error: "Invalid question." };
 
-    _sessionKey       = _pendingKey;
-    _pendingKey       = null;
-    _pendingChallenge = null;
+    const valid = await _verifyAnswer(answer, q.hash, q.salt);
+    if (!valid) {
+      _sqFailCount++;
+      const remaining = SQ_MAX_ATTEMPTS - _sqFailCount;
+      return { success: false, error: `Incorrect answer.${remaining > 0 ? ` ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.` : ""}` };
+    }
+
+    _sqFailCount = 0;
+    _sessionKey  = key;
     _startLockTimer();
     return { success: true };
   } catch (e) {
-    _pendingKey       = null;
-    _pendingChallenge = null;
     return { success: false, error: e.message };
   }
 }
 
 /**
- * Enable WebAuthn 2FA: save the credential returned from navigator.credentials.create().
+ * Enable security questions: hash each answer and store.
  * Requires the vault to be unlocked.
  */
-export async function registerWebAuthn({ credentialId, publicKey }) {
+export async function setupSecurityQuestions(questionsAndAnswers) {
   if (!_sessionKey) return { success: false, error: "Vault is locked." };
-  await saveWebAuthnCredential({ credentialId, publicKey });
+  try {
+    const hashed = await Promise.all(
+      questionsAndAnswers.map(async ({ question, answer }) => {
+        const { hash, salt } = await _hashAnswer(answer);
+        return { question, hash, salt };
+      })
+    );
+    await saveSecurityQuestions(hashed);
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+export async function disableSecurityQuestions() {
+  if (!_sessionKey) return { success: false, error: "Vault is locked." };
+  await removeSecurityQuestions();
   return { success: true };
 }
 
-/**
- * Disable WebAuthn 2FA.
- * Requires the vault to be unlocked.
- */
-export async function disableWebAuthn() {
-  if (!_sessionKey) return { success: false, error: "Vault is locked." };
-  await removeWebAuthnCredential();
-  return { success: true };
+export async function hasSecurityQuestions() {
+  return isSecurityQuestionsEnabled();
 }
 
-export async function hasWebAuthn() {
-  return isWebAuthnEnabled();
-}
-
-/**
- * Lock the vault immediately (clears session, pending key, and pending challenge).
- */
 export function lockVault() {
-  _sessionKey       = null;
-  _pendingKey       = null;
-  _pendingChallenge = null;
+  _sessionKey  = null;
+  _sqFailCount = 0;
   _clearLockTimer();
   return { success: true };
 }
@@ -159,10 +169,6 @@ export function isUnlocked() {
   return _sessionKey !== null;
 }
 
-/**
- * Returns the active CryptoKey if unlocked, otherwise null.
- * Resets the auto-lock timer on every access.
- */
 export function getSessionKey() {
   if (_sessionKey) _startLockTimer();
   return _sessionKey;

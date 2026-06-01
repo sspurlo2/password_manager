@@ -31,14 +31,16 @@
     </p>
   </div>
 
-  <!-- WebAuthn Screen -->
-  <div id="webAuthnScreen" class="screen hidden">
-    <h1>Verify Identity</h1>
-    <p>Use your device biometrics or PIN to unlock the vault.</p>
-    <button id="webAuthnBtn">Verify with Windows Hello / Biometrics</button>
-    <p id="webAuthnError" class="error hidden"></p>
+  <!-- Security Question Screen -->
+  <div id="sqScreen" class="screen hidden">
+    <h1>Security Question</h1>
+    <p id="sqQuestion" style="font-weight: 600; margin-bottom: 4px;"></p>
+    <p class="muted" style="font-size: 0.85rem; margin-bottom: 8px;">Answers are not case-sensitive.</p>
+    <input type="text" id="sqAnswer" placeholder="Your answer" autocomplete="off" />
+    <button id="sqBtn">Verify</button>
+    <p id="sqError" class="error hidden"></p>
     <p style="margin-top: 8px; font-size: 0.85rem;">
-      <a href="#" id="webAuthnBackLink">Back to password</a>
+      <a href="#" id="sqBackLink">Back to password</a>
     </p>
   </div>
 
@@ -62,6 +64,16 @@
         <input type="password" id="formPassword" placeholder="Password" />
         <button id="toggleFormPw" type="button">Show</button>
       </div>
+      <textarea id="formNotes" placeholder="Notes (optional)" rows="2"></textarea>
+      <input type="text" id="formCategory" placeholder="Category (e.g. Work, Personal)" list="categoryList" autocomplete="off" />
+      <datalist id="categoryList">
+        <option value="Work">
+        <option value="Personal">
+        <option value="Finance">
+        <option value="Shopping">
+        <option value="Social">
+        <option value="Gaming">
+      </datalist>
       <div class="form-btns">
         <button id="saveEntryBtn">Save</button>
         <button id="cancelEntryBtn" class="secondary">Cancel</button>
@@ -69,22 +81,60 @@
       <p id="formError" class="error hidden"></p>
     </div>
 
+    <!-- Category filter pills -->
+    <div id="filterPills" class="filter-pills"></div>
+
     <!-- Entries List -->
     <div id="entriesList"></div>
     <p id="emptyMsg" class="muted hidden">No saved passwords yet.</p>
 
-    <!-- 2FA Settings (WebAuthn) -->
+    <!-- 2FA Settings (Security Questions) -->
     <div class="entry-form" id="twoFASection" style="margin-top: 24px;">
       <h2>Two-Factor Authentication</h2>
-      <div id="webAuthnDisabledView">
+
+      <!-- No 2FA enabled -->
+      <div id="twoFANoneView">
         <p class="muted">2FA is not enabled.</p>
-        <button id="enableWebAuthnBtn" class="secondary">Enable 2FA (Biometrics / Windows Hello)</button>
-        <p id="webAuthnSetupError" class="error hidden"></p>
+        <button id="enableSQBtn" class="secondary">Enable via Security Questions</button>
+        <p id="twoFASetupError" class="error hidden"></p>
       </div>
-      <div id="webAuthnEnabledView" class="hidden">
-        <p class="muted">2FA is enabled via device biometrics / PIN.</p>
-        <button id="disableWebAuthnBtn" class="danger">Disable 2FA</button>
+
+      <!-- SQ enabled -->
+      <div id="twoFASQView" class="hidden">
+        <p class="muted">2FA enabled via security questions.</p>
+        <button id="disableSQBtn" class="danger">Disable 2FA</button>
       </div>
+
+      <!-- SQ setup form -->
+      <div id="sqSetupForm" class="hidden">
+        <p style="margin-bottom: 10px;">Choose 3 different questions and provide memorable answers.</p>
+        <select id="sqQ1"></select>
+        <input type="text" id="sqCQ1" placeholder="Type your question..." autocomplete="off" class="hidden" style="margin-top: 6px;" />
+        <input type="text" id="sqA1" placeholder="Answer 1" autocomplete="off" style="margin-top: 6px;" />
+        <select id="sqQ2" style="margin-top: 12px;"></select>
+        <input type="text" id="sqCQ2" placeholder="Type your question..." autocomplete="off" class="hidden" style="margin-top: 6px;" />
+        <input type="text" id="sqA2" placeholder="Answer 2" autocomplete="off" style="margin-top: 6px;" />
+        <select id="sqQ3" style="margin-top: 12px;"></select>
+        <input type="text" id="sqCQ3" placeholder="Type your question..." autocomplete="off" class="hidden" style="margin-top: 6px;" />
+        <input type="text" id="sqA3" placeholder="Answer 3" autocomplete="off" style="margin-top: 6px;" />
+        <div class="form-btns" style="margin-top: 12px;">
+          <button id="sqSetupSaveBtn">Save</button>
+          <button id="sqSetupCancelBtn" class="secondary">Cancel</button>
+        </div>
+        <p id="sqSetupFormError" class="error hidden"></p>
+      </div>
+    </div>
+
+    <!-- Import / Export -->
+    <div class="entry-form" style="margin-top: 16px;">
+      <h2>Import / Export</h2>
+      <p class="muted" style="font-size: 0.85rem; margin-bottom: 10px;">Export saves passwords in plain text — keep the file secure.</p>
+      <div class="form-btns">
+        <button id="exportBtn" class="secondary">Export CSV</button>
+        <button id="importBtn" class="secondary">Import CSV</button>
+        <input type="file" id="importFile" accept=".csv" style="display:none;" />
+      </div>
+      <p id="importExportMsg" class="muted hidden" style="margin-top: 8px;"></p>
     </div>
   </div>
 

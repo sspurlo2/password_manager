@@ -181,28 +181,9 @@ async function renderResults(model) {
 saveVaultBtn?.addEventListener("click", async () => {
   const password = generated.value;
   if (!password) return;
-
-  const statusRes = await chrome.runtime.sendMessage({ type: "VAULT_IS_UNLOCKED" });
-  if (!statusRes.unlocked) {
-    chrome.tabs.create({ url: chrome.runtime.getURL("vault/vault.html") });
-    return;
-  }
-
-  const site     = prompt("Site (e.g. github.com):");
-  const username = prompt("Username or email:");
-  if (!site || !username) return;
-
-  const res = await chrome.runtime.sendMessage({
-    type: "VAULT_ADD",
-    payload: { credential: { site, username, password } },
-  });
-
-  if (res.success) {
-    saveVaultBtn.textContent = "Saved!";
-    setTimeout(() => (saveVaultBtn.textContent = "Save to Vault"), 1500);
-  } else {
-    alert("Could not save: " + res.error);
-  }
+  // Stash the generated password so the vault page can pre-fill the add form
+  await chrome.storage.session.set({ pendingPassword: password });
+  chrome.tabs.create({ url: chrome.runtime.getURL("vault/vault.html") });
 });
 
 openVaultBtn?.addEventListener("click", () => {

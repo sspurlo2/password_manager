@@ -13,10 +13,10 @@ import {
   hasMasterPassword,
   setupVault,
   unlockVault,
-  completeWebAuthnUnlock,
-  registerWebAuthn,
-  disableWebAuthn,
-  hasWebAuthn,
+  completeSQUnlock,
+  setupSecurityQuestions,
+  disableSecurityQuestions,
+  hasSecurityQuestions,
   lockVault,
   isUnlocked,
   getSessionKey,
@@ -27,8 +27,6 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 // ── Message Router ────────────────────────────────────────────────────────────
-// The CryptoKey never leaves this service worker.
-// SQL CRUD operations are handled directly in vault/vault.js using vaultStorage.js.
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   handleMessage(message).then(sendResponse).catch((e) => {
@@ -58,18 +56,18 @@ async function handleMessage(message) {
     case "VAULT_IS_UNLOCKED":
       return { success: true, unlocked: isUnlocked() };
 
-    // ── WebAuthn 2FA ──────────────────────────────────────────────────────────
-    case "VAULT_WEBAUTHN_STATUS":
-      return { success: true, enabled: await hasWebAuthn() };
+    // ── Security Questions 2FA ────────────────────────────────────────────────
+    case "VAULT_SQ_STATUS":
+      return { success: true, enabled: await hasSecurityQuestions() };
 
-    case "VAULT_WEBAUTHN_COMPLETE":
-      return completeWebAuthnUnlock(payload);
+    case "VAULT_SQ_COMPLETE":
+      return completeSQUnlock(payload);
 
-    case "VAULT_WEBAUTHN_REGISTER":
-      return registerWebAuthn(payload);
+    case "VAULT_SQ_SETUP":
+      return setupSecurityQuestions(payload.questions);
 
-    case "VAULT_WEBAUTHN_DISABLE":
-      return disableWebAuthn();
+    case "VAULT_SQ_DISABLE":
+      return disableSecurityQuestions();
 
     // ── Crypto helpers (called by vault page for encrypt/decrypt) ─────────────
     case "VAULT_ENCRYPT": {

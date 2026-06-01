@@ -33,6 +33,53 @@ h2 { font-size: 1.1rem; margin-bottom: 12px; }
 .muted { color: var(--muted); font-size: 0.9rem; }
 .error { color: var(--error); font-size: 0.85rem; }
 
+select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.95rem;
+  outline: none;
+}
+select:focus { border-color: var(--accent); }
+
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+  min-height: 60px;
+}
+textarea:focus { border-color: var(--accent); }
+
+.filter-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pill {
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pill:hover  { background: var(--border); }
+.pill.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+.entry-category { font-size: 0.75rem; color: var(--accent); margin-top: 2px; font-weight: 500; }
+.entry-age { font-size: 0.75rem; margin-top: 3px; }
+.entry-age.age-ok   { color: var(--muted); }
+.entry-age.age-warn { color: #fab387; }
+.entry-note-preview { font-size: 0.78rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+
 input[type="text"],
 input[type="password"] {
   width: 100%;

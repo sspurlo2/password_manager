@@ -41,9 +41,15 @@ export async function initStorage() {
       id                 TEXT PRIMARY KEY,
       site               TEXT NOT NULL,
       username           TEXT NOT NULL,
-      encrypted_password TEXT NOT NULL
+      encrypted_password TEXT NOT NULL,
+      notes              TEXT NOT NULL DEFAULT '',
+      created_at         INTEGER NOT NULL DEFAULT 0
     )
   `);
+  // Migrate existing tables that predate these columns
+  try { _db.run("ALTER TABLE entries ADD COLUMN notes TEXT NOT NULL DEFAULT ''"); } catch {}
+  try { _db.run("ALTER TABLE entries ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0"); } catch {}
+  try { _db.run("ALTER TABLE entries ADD COLUMN category TEXT NOT NULL DEFAULT ''"); } catch {}
 }
 
 async function _persist() {
@@ -56,18 +62,19 @@ async function _persist() {
 
 export async function loadEntries() {
   await initStorage();
-  const rows = _db.exec("SELECT id, site, username, encrypted_password FROM entries");
+  const rows = _db.exec("SELECT id, site, username, encrypted_password, notes, created_at, category FROM entries");
   if (!rows.length) return [];
-  return rows[0].values.map(([id, site, username, encrypted_password]) => ({
-    id, site, username, encryptedPassword: encrypted_password,
+  return rows[0].values.map(([id, site, username, ep, notes, created_at, category]) => ({
+    id, site, username, encryptedPassword: ep,
+    notes: notes || "", createdAt: created_at || 0, category: category || "",
   }));
 }
 
-export async function addEntry({ id, site, username, encryptedPassword }) {
+export async function addEntry({ id, site, username, encryptedPassword, notes = "", createdAt = 0, category = "" }) {
   await initStorage();
   _db.run(
-    "INSERT INTO entries (id, site, username, encrypted_password) VALUES (?, ?, ?, ?)",
-    [id, site, username, encryptedPassword]
+    "INSERT INTO entries (id, site, username, encrypted_password, notes, created_at, category) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [id, site, username, encryptedPassword, notes, createdAt, category]
   );
   await _persist();
 }
@@ -76,9 +83,11 @@ export async function updateEntry(id, updates) {
   await initStorage();
   const fields = [];
   const values = [];
-  if (updates.site)              { fields.push("site = ?");               values.push(updates.site); }
-  if (updates.username)          { fields.push("username = ?");           values.push(updates.username); }
-  if (updates.encryptedPassword) { fields.push("encrypted_password = ?"); values.push(updates.encryptedPassword); }
+  if (updates.site              !== undefined) { fields.push("site = ?");               values.push(updates.site); }
+  if (updates.username          !== undefined) { fields.push("username = ?");           values.push(updates.username); }
+  if (updates.encryptedPassword !== undefined) { fields.push("encrypted_password = ?"); values.push(updates.encryptedPassword); }
+  if (updates.notes             !== undefined) { fields.push("notes = ?");              values.push(updates.notes); }
+  if (updates.category          !== undefined) { fields.push("category = ?");           values.push(updates.category); }
   if (!fields.length) return;
   values.push(id);
   _db.run(`UPDATE entries SET ${fields.join(", ")} WHERE id = ?`, values);

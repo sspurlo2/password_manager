@@ -87,24 +87,25 @@ export async function isMasterPasswordSet() {
   return !!result[SALT_KEY];
 }
 
-// WebAuthn credential storage (credentialId + publicKey — neither is a secret)
+// Security question storage
+// Stored as: [{ question, hash, salt }] — answers are SHA-256 hashed with a per-answer salt.
 
-const WEBAUTHN_KEY = "vault_webauthn";
+const SQ_KEY = "vault_sq";
 
-export async function saveWebAuthnCredential({ credentialId, publicKey }) {
-  await chrome.storage.local.set({ [WEBAUTHN_KEY]: { credentialId, publicKey } });
+export async function saveSecurityQuestions(questions) {
+  await chrome.storage.local.set({ [SQ_KEY]: questions });
 }
 
-export async function loadWebAuthnCredential() {
-  const r = await chrome.storage.local.get(WEBAUTHN_KEY);
-  return r[WEBAUTHN_KEY] ?? null;
+export async function loadSecurityQuestions() {
+  const r = await chrome.storage.local.get(SQ_KEY);
+  return r[SQ_KEY] ?? null;
 }
 
-export async function removeWebAuthnCredential() {
-  await chrome.storage.local.remove(WEBAUTHN_KEY);
+export async function removeSecurityQuestions() {
+  await chrome.storage.local.remove(SQ_KEY);
 }
 
-export async function isWebAuthnEnabled() {
-  const r = await chrome.storage.local.get(WEBAUTHN_KEY);
-  return !!r[WEBAUTHN_KEY];
+export async function isSecurityQuestionsEnabled() {
+  const r = await chrome.storage.local.get(SQ_KEY);
+  return !!r[SQ_KEY];
 }
